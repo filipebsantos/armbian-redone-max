@@ -1,7 +1,8 @@
-# Allwinner IK316 (H313) quad core, AXP313 PMIC
+# Allwinner IK316 (H313) quad core, 2GB RAM, AXP313 PMIC, SV6256P WiFi
 BOARD_NAME="RedOne Max"
 BOARD_VENDOR="allwinner"
 BOARDFAMILY="sun50iw9"
+BOARD_MAINTAINER="filipebsantos"
 BOOTCONFIG="redone_max_defconfig"
 BOOT_LOGO="desktop"
 OVERLAY_PREFIX="sun50i-h616"
