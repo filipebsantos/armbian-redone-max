@@ -1,158 +1,173 @@
-<h2 align="center">
-  <a href=#><img src="https://raw.githubusercontent.com/armbian/.github/master/profile/logosmall.png" alt="Armbian logo"></a>
-  <br><br>
-</h2>
+# Armbian for RedOne Max
 
-# Armbian Linux Build Framework
+Community-maintained Armbian adaptation for the RedOne Max TV box (HiBOX 1644_V1.0).
 
-## Purpose of This Repository
+This fork extends the [Armbian Build Framework](https://github.com/armbian/build) with board-specific U-Boot and Linux device trees, and a DRAM voltage correction.
 
-The **Armbian Linux build framework** builds customizable OS images based on **Debian** or **Ubuntu** for **single-board computers (SBCs)** and other embedded devices. It assembles the kernel, bootloader, firmware, device trees and root filesystem into a reproducible image, with per-board and per-family configuration.
+This is an unofficial, experimental TV box port. It is not an official Armbian release. Hardware revisions other than the one described below have not been validated.
 
-> **Looking for prebuilt images?** Use [Armbian Imager](https://github.com/armbian/imager/releases) — the easiest way to download and flash Armbian to an SD card or USB drive. Available for Linux, macOS and Windows.
+## About this branch
 
-## Quick Start
+This is the board development branch (`board/redone-max`). It contains the board configuration and bootloader/kernel device trees, without the external Wi-Fi driver integration. For ready-to-use Wi-Fi support and both driver installation modes, use [`release/redone-max`](https://github.com/filipebsantos/armbian-redone-max/tree/release/redone-max).
 
-```bash
-git clone https://github.com/armbian/build
-cd build
-./compile.sh
+## Hardware
+
+| Component | Specification |
+| --- | --- |
+| Product | RedOne Max (RedOnemax-RO02) |
+| PCB | HiBOX 1644_V1.0 (2021-02-01) |
+| SoC | Allwinner IK316 (H313), using the H616 platform support |
+| CPU | Quad-core ARM Cortex-A53 |
+| GPU | Mali-G31 |
+| RAM | 2 GB DDR3 |
+| PMIC | AXP313A |
+| Internal storage | Toshiba TC58TEG6DDLBA0W raw NAND (unsupported by this port) |
+| Boot storage | microSD |
+| Wi-Fi | SV6256P, SDIO, 2.4 GHz and 5 GHz |
+| Ethernet | Integrated Ethernet PHY |
+| USB | Two external USB ports |
+| Video output | HDMI Type A |
+| Analog output | AV jack |
+| Remote control | Infrared receiver |
+| Power | 5 V DC barrel jack |
+
+The board has no eMMC, Bluetooth or front-panel display on the tested hardware revision.
+
+## DRAM stability fix
+
+The original Tanix TX6s AXP313-based configuration exhibited intermittent cold-boot failures on this board, sometimes stopping at `Starting kernel...`.
+
+Testing identified insufficient DRAM supply voltage as the cause. The board was unstable at the original 1.1 V setting and became stable after increasing the supply to 1.2 V.
+
+The board-specific U-Boot configuration applies the following settings during SPL initialization:
+
+```text
+CONFIG_AXP313_POWER=y
+CONFIG_AXP_DCDC3_VOLT=1200
+CONFIG_DRAM_CLK=648
 ```
 
-<a href="#armbian-linux-build-framework"><img src=".github/README.gif" alt="Build demonstration" width="100%"></a>
+The Linux device tree also configures the DRAM regulator for 1.2 V. The validated configuration is **1200 mV at 648 MHz**.
 
-The entrypoint `compile.sh` sources `lib/single.sh` and dispatches into the framework in `lib/`. Build-time options can be passed on the command line, for example:
+Repeated cold boots, warm reboots and five passes of a 1024 MiB memory test succeeded during development. These results apply to the tested board, not necessarily to other hardware revisions.
+
+## Hardware support status
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| microSD boot | Tested | Cold boot and warm reboot |
+| DRAM | Tested | 1.2 V, 648 MHz |
+| Ethernet | Tested | Network connectivity |
+| Wi-Fi | Not integrated | SDIO device detected; external driver available in the release branch |
+| USB | Tested | Both external ports enumerated devices simultaneously |
+| HDMI video | Tested | XFCE desktop |
+| HDMI audio | Tested | Stereo ALSA playback |
+| GPU | Tested | Mali-G31 using Panfrost |
+| H.264 hardware decoding | Tested | 1080p30 using Cedrus and GStreamer |
+| Infrared | Partially tested | Receiver events detected; key mapping not validated |
+| Analog AV | Not validated | Requires a compatible AV cable |
+| SPDIF | Not validated | ALSA device detected; physical output not tested |
+| Other video codecs / encoding | Not validated | Driver capabilities alone do not establish functionality |
+| Raw NAND | Unsupported | Not included in this port |
+
+The board-only minimal image was boot-tested on physical hardware. XFCE and hardware video decoding were tested using the release branch with the same board support. Long-term reliability of the final images has not yet been established.
+
+## Building images
+
+Follow the upstream [Armbian build documentation](https://docs.armbian.com/Developer-Guide_Build-Preparation/) for host requirements and build environment setup.
+
+Clone this fork and select the board development branch:
 
 ```bash
-./compile.sh BOARD=orangepi5 BRANCH=current RELEASE=trixie BUILD_MINIMAL=yes KERNEL_CONFIGURE=no
+git clone --branch board/redone-max \
+    https://github.com/filipebsantos/armbian-redone-max.git
+cd armbian-redone-max
 ```
 
-## Build Host Requirements
+The commands below use Debian Trixie and the Armbian `current` kernel branch. Development testing used Linux `6.18.67-current-sunxi64` and Armbian `27.02.0-trunk`. The rolling build framework may produce newer versions.
 
-### Hardware
+### Minimal image
 
-- **RAM:** ≥ 8 GB (less with `KERNEL_BTF=no`)
-- **Disk:** ~50 GB free space
-- **Architecture:** x86_64, aarch64 or riscv64
+```bash
+./compile.sh build BOARD=redone-max BRANCH=current \
+    RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no \
+    KERNEL_CONFIGURE=no
+```
 
-### Operating System
+### XFCE desktop image
 
-- **Native builds:** Armbian / Debian 13 (Trixie)
-- **Containerized:** any Docker-capable Linux
-- **Windows:** WSL2 with Armbian / Debian 13 (Trixie)
+The equivalent desktop configuration was validated on the release branch; use Ethernet for initial network setup on this branch.
 
-### Software
+```bash
+./compile.sh build BOARD=redone-max BRANCH=current \
+    RELEASE=trixie BUILD_MINIMAL=no BUILD_DESKTOP=yes \
+    DESKTOP_ENVIRONMENT=xfce DESKTOP_TIER=minimal \
+    KERNEL_CONFIGURE=no
+```
 
-- Superuser privileges (`sudo` or root)
-- An up-to-date host (outdated Docker or other tooling can cause failures)
+Generated images are available under `output/images/`. Write the image to a microSD card using an appropriate disk imaging tool. Verify the destination device carefully: imaging erases its existing contents.
 
-## Repository Layout
+Boot the TV box with the prepared card and complete the standard Armbian first-run setup. No internal NAND installation is required or supported by this port.
 
-| Path | Contents |
-|:--|:--|
-| `compile.sh` | Build entrypoint; sources `lib/single.sh` and invokes the CLI |
-| `lib/` | Core build framework |
-| `config/` | Board, CLI and distribution configuration |
-| `config/boards/` | One file per board; the extension marks its support status (see below) |
-| `config/cli/` | CLI package selections per release |
-| `config/distributions/` | Debian/Ubuntu distribution status and base definitions |
-| `config/its/` | Image Tree Source files for FIT image builds |
-| `patch/` | Kernel, U-Boot and ATF patch sets organized by family/version |
-| `packages/` | In-tree package sources, blobs and BSP material |
-| `extensions/` | Optional build extensions enabled via `ENABLE_EXTENSIONS=` |
-| `tools/` | Developer helpers (`mk_format_patch`, `unifying_configs`) |
-| `action.yml` | GitHub composite action definition ("Rebuild Armbian") |
+## SV6256P Wi-Fi
 
-### Board config extensions
+The board device tree enables the SDIO interface. The detected SDIO device ID is `3030:3030`. This branch does not install the external `ssv6x5x` kernel module. Firmware alone is not sufficient to enable Wi-Fi.
 
-Files under `config/boards/` use an extension that signals support status:
+The [release branch](https://github.com/filipebsantos/armbian-redone-max/tree/release/redone-max) integrates the [armbian_sv6256p](https://github.com/cdhigh/armbian_sv6256p) driver with DKMS and prebuilt installation modes. Use Ethernet on this branch unless you install a compatible driver separately.
 
-| Extension | Meaning |
-|:--|:--|
-| `.conf` | Standard board configuration |
-| `.csc` | Community maintained / unstable (no active Armbian maintainer) |
-| `.wip` | Work in progress |
-| `.eos` | End of life |
-| `.tvb` | TV box, community supported (no Armbian maintainer) |
+## Kernel and bootloader updates
 
-See [`config/boards/README.md`](config/boards/README.md) for the full list of per-board variables (e.g. `BOARD_NAME`, `BOARD_VENDOR`, `BOARDFAMILY`, `BOOTCONFIG`, `KERNEL_TARGET`, `SERIALCON`, `MODULES`, `DEFAULT_OVERLAYS`).
+Until the board support is accepted upstream, generic Armbian kernel, DTB or U-Boot package updates may replace the custom board support or DRAM initialization settings.
 
-## Built With
+For fixed-purpose deployments, consider adding `BSPFREEZE=yes` to the image build command to hold the Armbian BSP/kernel-related packages. Verify the resulting holds with `apt-mark showhold`. Continue maintaining Debian userspace and application security updates. Freezing kernel packages also delays kernel security fixes; periodically review and rebuild against updated sources.
 
-- **Bash** — build framework in `lib/`, entrypoint `compile.sh`, board/family config files and most of `extensions/`
-- **Python** — developer and build helpers invoked by the framework (e.g. `mkbootarea.py` under `packages/blobs/`)
-- **Make / Kbuild** — kernel and U-Boot build systems invoked by the framework; overlay `Makefile`s under `patch/kernel/archive/*/overlay/`; in-tree C helpers such as `packages/bsp/boardcon-em3588/rtk_hciattach/`
-- **Device Tree Source** (`.dts` / `.dtsi` / `.dtso`) — board and overlay sources carried under `patch/`
-- **GitHub Actions** (YAML) — repository automation under `.github/workflows/`
-- **Patch series** — thousands of `*.patch` files under `patch/` applied to kernel, U-Boot and ATF trees
+Keep a known-good bootable image before attempting upgrades.
 
-## Continuous Integration
+## Desktop and hardware video decoding
 
-Repository automation (board/maintainer data sync, labeling, security scanning, artifact builds, mirroring, etc.) lives in `.github/workflows/`. For a live overview of workflow runs and status, see:
+On the release branch, XFCE was tested with Panfrost graphics acceleration. The Cedrus stateless decoder successfully processed a 1080p30 H.264 video at approximately 117 frames per second using a GStreamer pipeline with a fake video sink. This measures decoding throughput, not on-screen playback performance.
 
-👉 **[CI overview for `armbian/build`](https://actions.armbian.com/?repo=build)**
+The default 64 MiB CMA reservation proved insufficient for the decoding test while Firefox was open. Closing Firefox allowed the test to complete. The default CMA configuration is unchanged.
 
-Self-hosted runner setup notes live in [`.github/workflows/README.md`](.github/workflows/README.md).
+Increasing CMA (for example, adding `cma=128M` to the existing `extraargs` in `/boot/armbianEnv.txt`) is a possible workaround, but has not been validated on this board. Preserve existing boot arguments and keep a recovery image before changing boot configuration.
 
-## Using the GitHub Action
+## Repository organization
 
-This repository publishes a composite action (`action.yml`, "Rebuild Armbian") that can be consumed from other workflows to build an image or a kernel.
+| Branch | Purpose |
+| --- | --- |
+| `main` | Upstream tracking baseline |
+| `board/redone-max` | Board configuration, Linux device tree, U-Boot support and board documentation |
+| `release/redone-max` | Complete board support, Wi-Fi integration and fork documentation |
 
-| Input | Required | Default |
-|:--|:--|:--|
-| `armbian_token` | yes | — |
-| `armbian_target` | no | `kernel` |
-| `armbian_board` | no | `uefi-x86` |
-| `armbian_branch` | no | `main` |
-| `armbian_kernel_branch` | no | `current` |
-| `armbian_release` | no | `noble` |
-| `armbian_ui` | no | `minimal` |
-| `armbian_compress` | no | `sha,img,xz` |
-| `armbian_extensions` | no | *(empty)* |
-| `armbian_artifacts` | no | `build/output/images/` |
+Key files:
 
-See `action.yml` for the full input list (versioning, signing, publishing and release-metadata options).
+```text
+config/boards/redone-max.tvb
+patch/kernel/archive/sunxi-6.18/dt_64/sun50i-h616-redone-max.dts
+patch/u-boot/v2025-sunxi/0013-add-redone-max-defconfig.patch
+```
 
-## Contributing
+## Reporting issues
 
-Contributions are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to report issues, how to prepare patches (including the `./compile.sh CREATE_PATCHES="yes"` flow) and the PR / labeling conventions. The `.github/labels.yml` file is the source of truth for labels.
+Use the fork's [issue tracker](https://github.com/filipebsantos/armbian-redone-max/issues), if enabled. Include the PCB revision, image/build version, and steps to reproduce the problem. Useful diagnostic information includes:
 
-## Resources
+```bash
+uname -a
+tr -d '\000' < /proc/device-tree/model
+cat /etc/armbian-release
+sudo dmesg
+```
 
-- **[Documentation](https://docs.armbian.com/Developer-Guide_Overview/)** — building, configuring and customizing
-- **[Website](https://www.armbian.com)** — news, features and supported boards
-- **[Blog](https://blog.armbian.com)** — development updates and technical articles
-- **[Forums](https://forum.armbian.com)** — community support and discussion
+For boot failures, a serial console log is particularly useful. Remove credentials and other sensitive information before sharing logs.
 
-## Support
+## Credits and licensing
 
-### Community Forums
+- [Armbian](https://github.com/armbian/build): build framework and platform support.
+- Piotr Oniszczuk (`piotr.oniszczuk@gmail.com`): original Tanix TX6s AXP313 device tree used as the basis for this adaptation.
+- iComm Semiconductor: original SSV6X5X Wi-Fi driver.
+- [cdhigh](https://github.com/cdhigh/armbian_sv6256p): Linux 6.x driver port.
+- [Filipe Bezerra](https://github.com/filipebsantos): RedOne Max board adaptation, DRAM stability fix and hardware validation; Wi-Fi integration on the release branch.
 
-👉 [forum.armbian.com](https://forum.armbian.com)
+The Armbian build framework is distributed under GPL v2; see the upstream `LICENSE` file. The board device trees retain their original `(GPL-2.0+ or MIT)` license identifiers. The Wi-Fi integration script on the release branch declares GPL-2.0.
 
-### Real-time chat
-
-👉 [Community chat (IRC / Discord)](https://docs.armbian.com/Community_IRC/)
-
-### Paid consultation
-
-For commercial projects, guaranteed response times, or advanced needs, paid support is available from Armbian maintainers.
-👉 [Contact us](https://www.armbian.com/contact)
-
-## Contributors
-
-Thank you to everyone who has contributed to Armbian.
-
-<a href="https://github.com/armbian/build/graphs/contributors">
-  <img alt="Contributors" src="https://contrib.rocks/image?repo=armbian/build" />
-</a>
-
-See also [`CREDITS.md`](CREDITS.md).
-
-## Armbian Partners
-
-Our [partnership program](https://forum.armbian.com/subscriptions) supports Armbian's development and community. Learn more about [our Partners](https://armbian.com/partners).
-
-## License
-
-Released under the **GNU General Public License v2.0**. See [`LICENSE`](LICENSE) for the full text.
+The external driver repository contains a GPL v3 license file and its source files carry their own license notices. This fork does not relicense the external driver. Redistribution of compiled images must comply with the applicable component licenses, including corresponding-source obligations where required.
