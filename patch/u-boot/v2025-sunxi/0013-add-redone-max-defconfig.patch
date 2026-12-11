@@ -1,10 +1,13 @@
 diff --speed-large-files --no-dereference --minimal -Naur u-boot-sunxi-647b392bf20614006917d5fcd3390347a668eee5/dts/upstream/src/arm64/allwinner/sun50i-h616-redone-max.dts u-boot-sunxi-647b392bf20614006917d5fcd3390347a668eee5/dts/upstream/src/arm64/allwinner/sun50i-h616-redone-max.dts
 --- u-boot-sunxi-647b392bf20614006917d5fcd3390347a668eee5/dts/upstream/src/arm64/allwinner/sun50i-h616-redone-max.dts	1970-01-01 01:00:00.000000000 +0100
 +++ u-boot-sunxi-647b392bf20614006917d5fcd3390347a668eee5/dts/upstream/src/arm64/allwinner/sun50i-h616-redone-max.dts	2023-04-08 11:56:05.708406737 +0200
-@@ -0,0 +1,146 @@
+@@ -0,0 +1,149 @@
 +// SPDX-License-Identifier: (GPL-2.0+ or MIT)
 +/*
-+ * Author: piotr.oniszczuk@gmail.com
++ * Based on the Tanix TX6s AXP313 device tree.
++ *
++ * Original author: piotr.oniszczuk@gmail.com
++ * RedOne Max adaptation: Filipe Bezerra <filipebezerrasantos@gmail.com>
 + */
 +
 +/dts-v1/;
