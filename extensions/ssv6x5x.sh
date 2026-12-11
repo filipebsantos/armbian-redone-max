@@ -1,4 +1,13 @@
 # @description Build and install the SSV6X5X Wi-Fi driver.
+#
+# Original driver: iComm Semiconductor
+# Linux 6.x port: cdhigh
+# https://github.com/cdhigh/armbian_sv6256p
+#
+# Armbian integration: @filipebsantos <filipebezerrasantos@gmail.com>
+#
+# This extension integrates the existing driver into the
+# Armbian build framework using DKMS or prebuilt modules.
 
 declare -g SSV6X5X_MODE="${SSV6X5X_MODE:-dkms}"
 declare -g SSV6X5X_VERSION="6.0.0"
