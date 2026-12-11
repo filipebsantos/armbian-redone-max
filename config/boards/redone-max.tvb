@@ -11,3 +11,6 @@ KERNEL_TEST_TARGET="current"
 FORCE_BOOTSCRIPT_UPDATE="yes"
 BOOTBRANCH="tag:v2025.04"
 BOOTPATCHDIR="v2025-sunxi"
+
+# Enable SV6256P Wi-Fi driver
+enable_extension "ssv6x5x"
