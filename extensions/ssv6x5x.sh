@@ -1,4 +1,7 @@
 # @description Build and install the SSV6X5X Wi-Fi driver.
+
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (c) 2026 Filipe Bezerra
 #
 # Original driver: iComm Semiconductor
 # Linux 6.x port: cdhigh
