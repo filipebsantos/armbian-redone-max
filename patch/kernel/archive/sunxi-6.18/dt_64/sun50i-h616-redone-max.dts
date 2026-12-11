@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: (GPL-2.0+ or MIT)
 /*
- * Author: piotr.oniszczuk@gmail.com
+ * Based on the Tanix TX6s AXP313 device tree.
+ *
+ * Original author: piotr.oniszczuk@gmail.com
+ * RedOne Max adaptation: Filipe Bezerra <filipebezerrasantos@gmail.com>
  */
 
 /dts-v1/;
