@@ -1,0 +1,77 @@
+diff --git a/hwif/sdio/sdio.c b/hwif/sdio/sdio.c
+index 3fcee37..8cd2890 100644
+--- a/hwif/sdio/sdio.c
++++ b/hwif/sdio/sdio.c
+@@ -16,6 +16,7 @@
+ #include <linux/version.h>
+ #include <linux/irq.h>
+ #include <linux/module.h>
++#include <linux/string.h>
+ #include <linux/vmalloc.h>
+ #include <linux/platform_device.h>
+ #include <linux/mmc/mmc.h>
+@@ -1644,10 +1645,11 @@ static void _read_chip_id (struct ssv6xxx_sdio_glue *glue)
+         }
+     }
+     if (*c != 0) {
+-        strncpy(glue->tmp_data.chip_id, c, SSV6XXX_CHIP_ID_LENGTH);
++        strscpy_pad(glue->tmp_data.chip_id, c,
++                    sizeof(glue->tmp_data.chip_id));
+         dev_info(glue->dev, "CHIP ID: %s \n", glue->tmp_data.chip_id);
+-        strncpy(glue->tmp_data.short_chip_id, c, SSV6XXX_CHIP_ID_SHORT_LENGTH);
+-        glue->tmp_data.short_chip_id[SSV6XXX_CHIP_ID_SHORT_LENGTH] = 0;
++        strscpy_pad(glue->tmp_data.short_chip_id, c,
++                    sizeof(glue->tmp_data.short_chip_id));
+     } else {
+         dev_err(glue->dev, "Failed to read chip ID");
+         glue->tmp_data.chip_id[0] = 0;
+diff --git a/hwif/usb/usb.c b/hwif/usb/usb.c
+index 0266ccc..516d907 100644
+--- a/hwif/usb/usb.c
++++ b/hwif/usb/usb.c
+@@ -18,6 +18,7 @@
+ #include <linux/init.h>
+ #include <linux/slab.h>
+ #include <linux/module.h>
++#include <linux/string.h>
+ #include <linux/kref.h>
+ #include <linux/uaccess.h>
+ #include <linux/usb.h>
+@@ -660,10 +661,11 @@ static void _read_chip_id (struct ssv6xxx_usb_glue *glue)
+         }
+     }
+     if (*c != 0) {
+-        strncpy(glue->tmp_data.chip_id, c, SSV6XXX_CHIP_ID_LENGTH);
++        strscpy_pad(glue->tmp_data.chip_id, c,
++                    sizeof(glue->tmp_data.chip_id));
+         dev_info(glue->dev, "CHIP ID: %s \n", glue->tmp_data.chip_id);
+-        strncpy(glue->tmp_data.short_chip_id, c, SSV6XXX_CHIP_ID_SHORT_LENGTH);
+-        glue->tmp_data.short_chip_id[SSV6XXX_CHIP_ID_SHORT_LENGTH] = 0;
++        strscpy_pad(glue->tmp_data.short_chip_id, c,
++                    sizeof(glue->tmp_data.short_chip_id));
+     } else {
+         dev_err(glue->dev, "Failed to read chip ID");
+         glue->tmp_data.chip_id[0] = 0;
+diff --git a/smac/init.c b/smac/init.c
+index 106802f..9d05039 100644
+--- a/smac/init.c
++++ b/smac/init.c
+@@ -14,6 +14,7 @@
+  */
+ 
+ #include <linux/module.h>
++#include <linux/string.h>
+ #include <linux/platform_device.h>
+ #include <linux/nl80211.h>
+ #include <linux/kthread.h>
+@@ -820,8 +821,8 @@ static int ssv6xxx_load_firmware(struct ssv_hw *sh)
+     if (sh->cfg.external_firmware_name[0] != 0x00) {
+         dev_dbg(sh->sc->dev, KERN_INFO "Forced to use firmware \"%s\".",
+                sh->cfg.external_firmware_name);
+-        strncpy(firmware_name, sh->cfg.external_firmware_name,
+-                SSV_FIRMWARE_MAX-1);
++        strscpy(firmware_name, sh->cfg.external_firmware_name,
++                sizeof(firmware_name));
+     } else {
+         SSV_GET_FW_NAME(sh, firmware_name);
+         dev_dbg(sh->sc->dev, KERN_INFO "Using firmware \"%s\".", firmware_name);
