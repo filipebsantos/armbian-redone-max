@@ -304,7 +304,7 @@
 };
 
 &usbotg {
-	dr_mode = "peripheral";
+	dr_mode = "host";
 	status = "okay";
 };
 
@@ -314,7 +314,6 @@
 };
 
 &ir {
-	linux,rc-map-name = "rc-beelink-gs1";
 	status = "okay";
 };
 
@@ -343,4 +342,3 @@
 &spdif {
 	status = "okay";
 };
-

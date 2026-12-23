@@ -83,6 +83,12 @@ function ssv6x5x_install_dkms() {
         --strip-components=1 \
         -C "${SDCARD}${source_dir}"
 
+    # Replace deprecated strncpy calls for newer kernels.
+    run_host_command_logged patch \
+        --batch --forward -p1 \
+        -d "${SDCARD}${source_dir}" \
+        -i "${SRC}/extensions/ssv6x5x/patches/0001-replace-strncpy.patch"
+
     declare -ag if_error_find_files_sdcard+=(
         "/var/lib/dkms/ssv6x5x/*/build/*.log"
     )
@@ -91,7 +97,7 @@ function ssv6x5x_install_dkms() {
         "dkms add -m ssv6x5x -v ${SSV6X5X_VERSION}"
 
     use_clean_environment="yes" chroot_sdcard \
-        "dkms build -m ssv6x5x -v ${SSV6X5X_VERSION} -k ${kernel_version}"
+        "dkms build -m ssv6x5x -v ${SSV6X5X_VERSION} -k ${kernel_version} || { rc=\$?; cat /var/lib/dkms/ssv6x5x/${SSV6X5X_VERSION}/build/make.log >&2; exit \$rc; }"
 
     use_clean_environment="yes" chroot_sdcard \
         "dkms install -m ssv6x5x -v ${SSV6X5X_VERSION} -k ${kernel_version}"
@@ -146,6 +152,12 @@ function ssv6x5x_install_prebuilt() {
         -xzf "${SSV6X5X_SOURCE_ARCHIVE}" \
         --strip-components=1 \
         -C "${driver_dir}"
+
+    # Replace deprecated strncpy calls for newer kernels.
+    run_host_command_logged patch \
+        --batch --forward -p1 \
+        -d "${driver_dir}" \
+        -i "${SRC}/extensions/ssv6x5x/patches/0001-replace-strncpy.patch"
 
     # Prepare kernel headers for cross-compilation.
     local -a make_args=(
