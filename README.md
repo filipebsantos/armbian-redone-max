@@ -8,7 +8,21 @@ This is an unofficial, experimental TV box port. It is not an official Armbian r
 
 ## About this branch
 
-This is the distribution branch (`release/redone-max`), with integrated Wi-Fi support. For board-only development, see [`board/redone-max`](https://github.com/filipebsantos/armbian-redone-max/tree/board/redone-max).
+The `release/redone-max` branch includes the SV6256P Wi-Fi driver. [Armbian PR #12031](https://github.com/armbian/build/pull/12031) covers board support only.
+
+### Tested configurations
+
+The following combinations booted on the RO02 with Armbian `27.02.0-trunk`. The build framework selects U-Boot through the `sunxi64_common.inc` defaults. Versions may change as the framework evolves.
+
+| Build option | Linux | U-Boot |
+| --- | --- | --- |
+| `BRANCH=current` | 6.18.71 | 2026.10 |
+| `BRANCH=edge` | 7.3.11 | 2026.10 |
+
+### Release history
+
+- **Unreleased** — Adds edge support, sets the edge USB OTG controller to host mode, installs an infrared keymap and patches the Wi-Fi driver for Linux 7.3.
+- [v27.02-redone-max.1](https://github.com/filipebsantos/armbian-redone-max/tree/v27.02-redone-max.1) — Initial current release with integrated Wi-Fi.
 
 ## Hardware
 
@@ -53,6 +67,8 @@ Repeated cold boots, warm reboots and five passes of a 1024 MiB memory test succ
 
 ## Hardware support status
 
+These results combine tests across development builds. Individual features were not necessarily tested on both kernel branches.
+
 | Feature | Status | Notes |
 | --- | --- | --- |
 | microSD boot | Tested | Cold boot and warm reboot |
@@ -66,7 +82,7 @@ Repeated cold boots, warm reboots and five passes of a 1024 MiB memory test succ
 | HDMI audio | Tested | Stereo ALSA playback |
 | GPU | Tested | Mali-G31 using Panfrost |
 | H.264 hardware decoding | Tested | 1080p30 using Cedrus and GStreamer |
-| Infrared | Partially tested | Receiver events detected; key mapping not validated |
+| Infrared | Tested on current | The supplied remote’s power key triggered shutdown |
 | Analog AV | Not validated | Requires a compatible AV cable |
 | SPDIF | Not validated | ALSA device detected; physical output not tested |
 | Other video codecs / encoding | Not validated | Driver capabilities alone do not establish functionality |
@@ -87,12 +103,22 @@ git clone --branch release/redone-max \
 cd armbian-redone-max
 ```
 
-The commands below use Debian Trixie and the Armbian `current` kernel branch. Development testing used Linux `6.18.67-current-sunxi64` and Armbian `27.02.0-trunk`. The rolling build framework may produce newer versions.
+The examples use Debian Trixie. Select either kernel branch with `BRANCH`. The same choice applies to the prebuilt and XFCE examples.
 
-### Minimal image (default DKMS mode)
+### Minimal image with DKMS (default)
+
+**Current**
 
 ```bash
 ./compile.sh build BOARD=redone-max BRANCH=current \
+    RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no \
+    KERNEL_CONFIGURE=no
+```
+
+**Edge**
+
+```bash
+./compile.sh build BOARD=redone-max BRANCH=edge \
     RELEASE=trixie BUILD_MINIMAL=yes BUILD_DESKTOP=no \
     KERNEL_CONFIGURE=no
 ```
@@ -118,6 +144,12 @@ Generated images are available under `output/images/`. Write the image to a micr
 
 Boot the TV box with the prepared card and complete the standard Armbian first-run setup. No internal NAND installation is required or supported by this port.
 
+## Infrared remote
+
+The build installs `ir-keytable` and the board keymap at `/etc/rc_keymaps/redone_max.toml`. The matching entry in `/etc/rc_maps.cfg` is `sunxi-ir rc-empty redone_max.toml`.
+
+Run `sudo ir-keytable -t` and press a navigation key to check the mapping. Avoid the power key during testing because it can shut down the board.
+
 ## SV6256P Wi-Fi driver
 
 The board automatically enables the `ssv6x5x` build extension. The extension downloads and builds the external [armbian_sv6256p](https://github.com/cdhigh/armbian_sv6256p) driver, pinned to commit:
@@ -125,6 +157,10 @@ The board automatically enables the `ssv6x5x` build extension. The extension dow
 ```text
 d0c7c5a966e520ece255e5b4d68d1c744e957c3e
 ```
+
+Both build modes apply [the local compatibility patch](extensions/ssv6x5x/patches/0001-replace-strncpy.patch) after extracting the pinned source. It replaces selected `strncpy` calls with `strscpy_pad` for Linux 7.3. Wi-Fi connectivity was tested on Linux 7.3.x and regression-tested on 6.18.x.
+
+Once the [upstream driver fix](https://github.com/cdhigh/armbian_sv6256p/pulls?q=is%3Apr+author%3Afilipebsantos) is merged, pin a revision containing the fix and remove the local patch and both application steps in the same change.
 
 Driver version: `6.0.0`. Firmware and configuration files are supplied by the Armbian firmware package. The extension does not maintain a separate copy of the driver source in this repository.
 
@@ -190,7 +226,8 @@ Increasing CMA (for example, adding `cma=128M` to the existing `extraargs` in `/
 | Branch | Purpose |
 | --- | --- |
 | `main` | Upstream tracking baseline |
-| `board/redone-max` | Board configuration, Linux device tree, U-Boot support and board documentation |
+| `pr/redone-max` | Board support submitted to Armbian |
+
 | `release/redone-max` | Complete board support, Wi-Fi integration and fork documentation |
 
 Key files:
@@ -198,8 +235,11 @@ Key files:
 ```text
 config/boards/redone-max.tvb
 patch/kernel/archive/sunxi-6.18/dt_64/sun50i-h616-redone-max.dts
-patch/u-boot/v2025-sunxi/0013-add-redone-max-defconfig.patch
+patch/kernel/archive/sunxi-7.3/dt_64/sun50i-h616-redone-max.dts
+patch/u-boot/v2026.10-sunxi64/board_redone-max/0001-add-redone-max-dt-and-defconfig.patch
+packages/bsp/redone-max/redone_max.toml
 extensions/ssv6x5x.sh
+extensions/ssv6x5x/patches/0001-replace-strncpy.patch
 ```
 
 ## Reporting issues
