@@ -15,7 +15,7 @@
 declare -g SSV6X5X_MODE="${SSV6X5X_MODE:-dkms}"
 declare -g SSV6X5X_VERSION="6.0.0"
 declare -g SSV6X5X_REPOSITORY="https://github.com/cdhigh/armbian_sv6256p"
-declare -g SSV6X5X_COMMIT="d0c7c5a966e520ece255e5b4d68d1c744e957c3e"
+declare -g SSV6X5X_COMMIT="9e5a74da56b2d72abddde2977bd4d1e5c51e319d"
 
 function extension_finish_config__prepare_ssv6x5x() {
     case "${SSV6X5X_MODE}" in
@@ -83,12 +83,6 @@ function ssv6x5x_install_dkms() {
         --strip-components=1 \
         -C "${SDCARD}${source_dir}"
 
-    # Replace deprecated strncpy calls for newer kernels.
-    run_host_command_logged patch \
-        --batch --forward -p1 \
-        -d "${SDCARD}${source_dir}" \
-        -i "${SRC}/extensions/ssv6x5x/patches/0001-replace-strncpy.patch"
-
     declare -ag if_error_find_files_sdcard+=(
         "/var/lib/dkms/ssv6x5x/*/build/*.log"
     )
@@ -152,12 +146,6 @@ function ssv6x5x_install_prebuilt() {
         -xzf "${SSV6X5X_SOURCE_ARCHIVE}" \
         --strip-components=1 \
         -C "${driver_dir}"
-
-    # Replace deprecated strncpy calls for newer kernels.
-    run_host_command_logged patch \
-        --batch --forward -p1 \
-        -d "${driver_dir}" \
-        -i "${SRC}/extensions/ssv6x5x/patches/0001-replace-strncpy.patch"
 
     # Prepare kernel headers for cross-compilation.
     local -a make_args=(
