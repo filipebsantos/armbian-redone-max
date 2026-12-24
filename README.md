@@ -82,7 +82,7 @@ These results combine tests across development builds. Individual features were 
 | HDMI audio | Tested | Stereo ALSA playback |
 | GPU | Tested | Mali-G31 using Panfrost |
 | H.264 hardware decoding | Tested | 1080p30 using Cedrus and GStreamer |
-| Infrared | Tested on current | The supplied remote’s power key triggered shutdown |
+| Infrared | Tested on current | All 28 remote controller buttons mapped |
 | Analog AV | Not validated | Requires a compatible AV cable |
 | SPDIF | Not validated | ALSA device detected; physical output not tested |
 | Other video codecs / encoding | Not validated | Driver capabilities alone do not establish functionality |
@@ -152,17 +152,30 @@ Run `sudo ir-keytable -t` and press a navigation key to check the mapping. Avoid
 
 ## SV6256P Wi-Fi driver
 
-The board automatically enables the `ssv6x5x` build extension. The extension downloads and builds the external [armbian_sv6256p](https://github.com/cdhigh/armbian_sv6256p) driver, pinned to commit:
+The board automatically enables the `ssv6x5x` build extension, which
+downloads and builds the external [armbian_sv6256p](https://github.com/cdhigh/armbian_sv6256p)
+driver.
+
+The driver is pinned to the following upstream commit:
 
 ```text
-d0c7c5a966e520ece255e5b4d68d1c744e957c3e
+9e5a74da56b2d72abddde2977bd4d1e5c51e319d
 ```
 
-Both build modes apply [the local compatibility patch](extensions/ssv6x5x/patches/0001-replace-strncpy.patch) after extracting the pinned source. It replaces selected `strncpy` calls with `strscpy_pad` for Linux 7.3. Wi-Fi connectivity was tested on Linux 7.3.x and regression-tested on 6.18.x.
+Linux 7.3 compatibility is provided directly by the upstream driver
+through [PR #10](https://github.com/cdhigh/armbian_sv6256p/pull/10),
+which was developed and validated using the RedOne Max RO02.
 
-Once the [upstream driver fix](https://github.com/cdhigh/armbian_sv6256p/pulls?q=is%3Apr+author%3Afilipebsantos) is merged, pin a revision containing the fix and remove the local patch and both application steps in the same change.
+Wi-Fi connectivity was verified on both Linux 6.18.71 and 7.3.11,
+including 2.4 GHz and 5 GHz operation.
 
-Driver version: `6.0.0`. Firmware and configuration files are supplied by the Armbian firmware package. The extension does not maintain a separate copy of the driver source in this repository.
+Both modes use the same driver revision and were validated on physical hardware. The SDIO device ID is `3030:3030`; the module loads automatically through its device alias.
+
+### Installation modes
+
+Published release images include the prebuilt Wi-Fi module.
+Both DKMS and prebuilt installation modes remain available when
+building custom images.
 
 | | DKMS (default) | Prebuilt |
 | --- | --- | --- |
@@ -172,8 +185,6 @@ Driver version: `6.0.0`. Firmware and configuration files are supplied by the Ar
 | Ready on first boot | Yes | Yes |
 | Automatic rebuild on kernel update | Intended through DKMS; not upgrade-tested | No |
 | Recommended use | General-purpose installation | Fixed-kernel or resource-constrained deployment |
-
-Both modes use the same driver revision and were validated on physical hardware. The SDIO device ID is `3030:3030`; the module loads automatically through its device alias.
 
 ### Verify Wi-Fi
 
@@ -191,17 +202,6 @@ dkms status
 ```
 
 Use the network configuration tools provided by the installed Armbian image to connect to an access point.
-
-### Development performance results
-
-Local TCP throughput measured with iperf3, using the manually cross-compiled driver before integration into the image:
-
-| Band | TX | RX |
-| --- | ---: | ---: |
-| 2.4 GHz | 62.9 Mbps | 68.8 Mbps |
-| 5 GHz | 90.2 Mbps | 86.2 Mbps |
-
-An additional 5 GHz test ran for ten minutes in each direction, achieving 90.1 Mbps TX and 96.1 Mbps RX, with zero and one TCP retransmissions respectively. These are local network measurements, not guaranteed wireless or Internet speeds. Both integrated installation modes were subsequently connectivity-tested.
 
 ## Kernel and bootloader updates
 
@@ -239,7 +239,6 @@ patch/kernel/archive/sunxi-7.3/dt_64/sun50i-h616-redone-max.dts
 patch/u-boot/v2026.10-sunxi64/board_redone-max/0001-add-redone-max-dt-and-defconfig.patch
 packages/bsp/redone-max/redone_max.toml
 extensions/ssv6x5x.sh
-extensions/ssv6x5x/patches/0001-replace-strncpy.patch
 ```
 
 ## Reporting issues
