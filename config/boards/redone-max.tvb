@@ -27,3 +27,6 @@ function pre_customize_image__redone_max_configure_ir_keymap() {
 		sed -i "1i${keymap}" "${rc_maps}"
 	fi
 }
+
+# Enable SV6256P Wi-Fi driver
+enable_extension "ssv6x5x"
